@@ -90,46 +90,72 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Nút lịch sử (góc trên phải) -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnHistory"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
+    <!-- Thanh công cụ gộp: Ảnh · Lịch sử · Nhật ký (chỉ đổi bố cục, id và listener giữ nguyên) -->
+    <LinearLayout
+        android:id="@+id/dockBar"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="📋 Lịch sử"
-        android:textColor="#CCFFFFFF"
-        android:textSize="13sp"
-        android:layout_marginTop="44dp"
-        android:layout_marginEnd="12dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:background="@drawable/bg_dock"
+        android:layout_marginTop="12dp"
+        app:layout_constraintTop_toBottomOf="@id/tvTitle"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <!-- Nút nhật ký số đã quét (dưới nút Lịch sử, góc phải) -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnScanLog"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="📖 Nhật ký"
-        android:textColor="#CCFFFFFF"
-        android:textSize="13sp"
-        android:layout_marginEnd="12dp"
-        app:layout_constraintTop_toBottomOf="@id/btnHistory"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <!-- Nút chọn ảnh từ thư viện (góc trên trái) -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnGallery"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="🖼 Ảnh"
-        android:textColor="#CCFFFFFF"
-        android:textSize="13sp"
-        android:layout_marginTop="44dp"
-        android:layout_marginStart="12dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGallery"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="🖼 Ảnh"
+            android:textAllCaps="false"
+            android:textColor="#F2FFFFFF"
+            android:textSize="13sp" />
+        <View
+            android:layout_width="1dp"
+            android:layout_height="20dp"
+            android:background="#26FFFFFF" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHistory"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="📋 Lịch sử"
+            android:textAllCaps="false"
+            android:textColor="#F2FFFFFF"
+            android:textSize="13sp" />
+        <View
+            android:layout_width="1dp"
+            android:layout_height="20dp"
+            android:background="#26FFFFFF" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScanLog"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="📖 Nhật ký"
+            android:textAllCaps="false"
+            android:textColor="#F2FFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <!-- Hai thanh định vị bám theo mép trên/dưới của khung quét xanh.
          Giá trị begin ở đây chỉ là mặc định; MainActivity.alignToScanFrame() cập nhật theo
