@@ -52,7 +52,9 @@ class AutoCallSwitch @JvmOverloads constructor(
     private val rect = RectF()
     private val boltPath = Path()
     private val pad = 4f * dp
-    private val label = "TỰ GỌI"
+    /** Chữ hiển thị trên công tắc (mặc định "TỰ GỌI"). */
+    var label: String = "TỰ GỌI"
+        set(value) { field = value; invalidate() }
 
     private var progress = 0f           // 0 = tắt (núm bên trái), 1 = bật (núm bên phải)
     private var animator: ValueAnimator? = null
@@ -108,6 +110,11 @@ class AutoCallSwitch @JvmOverloads constructor(
 
     private val travel get() = width - 2 * pad - thumbDiameter
     private val thumbDiameter get() = height - 2 * pad
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        textPaint.textSize = h * 0.27f   // 44dp -> ~12dp như trước; công tắc nhỏ hơn thì chữ nhỏ theo
+    }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()

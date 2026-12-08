@@ -27,51 +27,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Debug label + nút toggle (ẩn sau 5s, bật lại bằng nút nhỏ góc trái) -->
-    <TextView
-        android:id="@+id/tvDebug"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:maxLines="5"
-        android:ellipsize="end"
-        android:textColor="#FFFFEB3B"
-        android:textSize="10sp"
-        android:fontFamily="monospace"
-        android:paddingStart="6dp"
-        android:paddingEnd="32dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
-        android:background="#CC000000"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        tools:text="OCR: ..." />
-
-    <!-- Nút đóng debug (×) nằm góc phải của dải vàng -->
-    <TextView
-        android:id="@+id/btnDebugToggle"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:gravity="center"
-        android:text="×"
-        android:textColor="#FFFFEB3B"
-        android:textSize="18sp"
-        android:background="#CC000000"
-        app:layout_constraintTop_toTopOf="@id/tvDebug"
-        app:layout_constraintBottom_toBottomOf="@id/tvDebug"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <!-- Nút nhỏ "⚙" hiện khi debug đang ẩn, bấm để bật lại -->
-    <TextView
-        android:id="@+id/btnDebugShow"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:gravity="center"
-        android:text="⚙"
-        android:textSize="14sp"
-        android:textColor="#66FFFFFF"
-        android:background="#55000000"
-        android:visibility="gone"
+    <!-- Công tắc gạt DEBUG (góc trên trái, cùng hàng với tiêu đề) -->
+    <com.dieppham.phonescanner.AutoCallSwitch
+        android:id="@+id/switchDebug"
+        android:layout_width="92dp"
+        android:layout_height="36dp"
+        android:layout_marginTop="46dp"
+        android:layout_marginStart="12dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -216,6 +178,32 @@
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginEnd="10dp"
         android:layout_marginTop="18dp" />
+
+    <!-- Khung debug: mỗi mục một dòng, dòng dài được cắt "…" nên không bao giờ tràn/vỡ giao diện.
+         Nằm dưới khung quét, hàng đèn pin/tự gọi. Hiện/ẩn bằng công tắc DEBUG. -->
+    <TextView
+        android:id="@+id/tvDebug"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="84dp"
+        android:maxLines="10"
+        android:ellipsize="end"
+        android:singleLine="false"
+        android:textColor="#E6FFFFFF"
+        android:textSize="11sp"
+        android:fontFamily="monospace"
+        android:lineSpacingExtra="2dp"
+        android:padding="12dp"
+        android:background="@drawable/bg_debug_panel"
+        android:visibility="gone"
+        app:layout_constraintWidth_max="360dp"
+        app:layout_constraintTop_toBottomOf="@id/guideFrameBottom"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible"
+        tools:text="CHỮ ĐỌC ĐƯỢC" />
 
     <!-- Card xác nhận số -->
     <androidx.cardview.widget.CardView

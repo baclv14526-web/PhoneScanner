@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity() {
     private var autoCallEnabled = false
     private val PREFS_NAME = "phonescanner_prefs"
     private val PREF_AUTO_CALL = "auto_call_enabled"
+    private val PREF_DEBUG = "debug_enabled"
 
     // --- Đèn flash / ánh sáng ---
     private lateinit var sensorManager: SensorManager
@@ -166,25 +167,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     // -------------------------------------------------------------------------
-    // Debug label: tự ẩn sau 5 giây, bật lại bằng nút ⚙
+    // Công tắc DEBUG: hiện/ẩn khung thông tin OCR (nhớ trạng thái giữa các lần mở app)
     // -------------------------------------------------------------------------
 
-    private val hideDebugRunnable = Runnable { hideDebug() }
-
     private fun setupDebugLabel() {
-        // Tự ẩn sau 5 giây kể từ lúc mở app
-        binding.tvDebug.postDelayed(hideDebugRunnable, 5_000)
-
-        // Bấm × để ẩn ngay lập tức
-        binding.btnDebugToggle.setOnClickListener {
-            binding.tvDebug.removeCallbacks(hideDebugRunnable)
-            hideDebug()
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val on = prefs.getBoolean(PREF_DEBUG, false)
+        binding.switchDebug.label = "DEBUG"
+        binding.switchDebug.contentDescription = "Hiện thông tin debug"
+        binding.switchDebug.setChecked(on, animate = false)
+        applyDebugVisible(on, animate = false)
+        binding.switchDebug.onCheckedChange = { checked ->
+            prefs.edit().putBoolean(PREF_DEBUG, checked).apply()
+            applyDebugVisible(checked, animate = true)
         }
+    }
 
-        // Bấm ⚙ để bật lại (ẩn lại sau 10 giây)
-        binding.btnDebugShow.setOnClickListener {
-            showDebug()
-            binding.tvDebug.postDelayed(hideDebugRunnable, 10_000)
+    // analyzer.debugEnabled đọc từ tvDebug.visibility khi tạo analyzer (startCamera) và được cập nhật ở đây
+    private fun applyDebugVisible(visible: Boolean, animate: Boolean) {
+        analyzer?.debugEnabled = visible
+        val v = binding.tvDebug
+        v.animate().cancel()
+        if (visible) {
+            if (v.visibility != View.VISIBLE) {
+                v.alpha = if (animate) 0f else 1f
+                v.visibility = View.VISIBLE
+                if (v.text.isNullOrEmpty()) v.text = "Đang chờ dữ liệu OCR…"
+            }
+            if (animate) v.animate().alpha(1f).setDuration(200).start()
+        } else if (animate) {
+            v.animate().alpha(0f).setDuration(200)
+                .withEndAction { v.visibility = View.GONE }.start()
+        } else {
+            v.visibility = View.GONE
         }
     }
 
@@ -206,30 +221,6 @@ class MainActivity : AppCompatActivity() {
                 "Tự động gọi: TẮT"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun hideDebug() {
-        analyzer?.debugEnabled = false
-        binding.tvDebug.animate().alpha(0f).setDuration(400)
-            .withEndAction { binding.tvDebug.visibility = View.GONE }
-            .start()
-        binding.btnDebugToggle.animate().alpha(0f).setDuration(400)
-            .withEndAction { binding.btnDebugToggle.visibility = View.GONE }
-            .start()
-        binding.btnDebugShow.visibility = View.VISIBLE
-        binding.btnDebugShow.alpha = 0f
-        binding.btnDebugShow.animate().alpha(1f).setDuration(400).start()
-    }
-
-    private fun showDebug() {
-        analyzer?.debugEnabled = true
-        binding.tvDebug.visibility = View.VISIBLE
-        binding.tvDebug.animate().alpha(1f).setDuration(300).start()
-        binding.btnDebugToggle.visibility = View.VISIBLE
-        binding.btnDebugToggle.animate().alpha(1f).setDuration(300).start()
-        binding.btnDebugShow.animate().alpha(0f).setDuration(300)
-            .withEndAction { binding.btnDebugShow.visibility = View.GONE }
-            .start()
     }
 
     /**
@@ -539,12 +530,54 @@ class MainActivity : AppCompatActivity() {
         return rotated
     }
 
+    // Dựng nội dung debug thành các dòng gọn: mỗi dòng bị cắt "…" nếu dài nên không tràn khung.
     private fun updateDebugLabel(rawText: String, error: String?) {
-        binding.tvDebug.text = when {
-            error != null     -> "LỖI: $error"
-            rawText.isBlank() -> "OCR: (không đọc được chữ)"
-            else              -> "OCR:\n${rawText.take(180)}"
+        val sb = android.text.SpannableStringBuilder()
+        fun line(text: String, color: Int, bold: Boolean = false) {
+            if (sb.isNotEmpty()) sb.append('\n')
+            val start = sb.length
+            sb.append(text)
+            sb.setSpan(android.text.style.ForegroundColorSpan(color), start, sb.length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold) sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        fun clip(s: String, n: Int = 38) = if (s.length > n) s.take(n - 1) + "…" else s
+
+        val gray = 0xFF9AA0A6.toInt(); val white = 0xFFE6E6EE.toInt()
+        val green = 0xFF69F0AE.toInt(); val red = 0xFFFF8A80.toInt(); val yellow = 0xFFFFEB3B.toInt()
+
+        when {
+            error != null -> {
+                line("⚠ LỖI", red, true)
+                line(clip(error, 80), red)
+            }
+            rawText.isBlank() -> {
+                line("📄 CHỮ ĐỌC ĐƯỢC", yellow, true)
+                line("(chưa đọc được chữ)", gray)
+            }
+            else -> {
+                val parts = rawText.split("\n---")
+                val ocrLines = parts[0].lines().map { it.trim() }.filter { it.isNotEmpty() }
+                val candLines = parts.getOrNull(1)?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+                line("📄 CHỮ ĐỌC ĐƯỢC", yellow, true)
+                if (ocrLines.isEmpty()) line("(trống)", gray)
+                ocrLines.take(4).forEach { line(clip(it), white) }
+                if (ocrLines.size > 4) line("… +${ocrLines.size - 4} dòng", gray)
+
+                if (candLines.isNotEmpty()) {
+                    line("✅ SỐ TRONG KHUNG", green, true)
+                    val re = Regex("""^(\S+)\s*\(y=([\d.,]+)\)$""")
+                    candLines.take(3).forEach { c ->
+                        val m = re.find(c)
+                        if (m != null) line("${PhoneNumberExtractor.formatForDisplay(m.groupValues[1])}  y=${m.groupValues[2]}", green)
+                        else line(clip(c), green)
+                    }
+                }
+            }
+        }
+        binding.tvDebug.text = sb
     }
 
     private fun stopCamera() {
@@ -746,7 +779,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        binding.tvDebug.removeCallbacks(hideDebugRunnable)
         binding.btnTorch.removeCallbacks(clearOverrideRunnable)
         analyzer?.close()
         cameraExecutor.shutdown()
