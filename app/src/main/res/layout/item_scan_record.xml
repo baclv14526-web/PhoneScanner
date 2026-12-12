@@ -23,13 +23,13 @@
         android:paddingBottom="14dp">
 
         <!-- Icon: 📱 di động / ☎ điện thoại bàn -->
-        <TextView
+        <ImageView
             android:id="@+id/tvIcon"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:gravity="center"
-            android:text="📱"
-            android:textSize="18sp"
+            android:padding="10dp"
+            android:src="@drawable/ic_smartphone"
+            android:contentDescription="Điện thoại"
             android:background="@drawable/bg_icon_circle"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"

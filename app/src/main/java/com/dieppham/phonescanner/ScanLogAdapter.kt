@@ -75,7 +75,9 @@ class ScanLogAdapter(
             b.tvCarrier.text = r.carrier
             b.tvCarrier.setTextColor(CarrierDetector.colorFor(r.carrier))
             b.tvTime.text = timeFmt.format(Date(r.timestamp))
-            b.tvIcon.text = if (r.carrier == CarrierDetector.LANDLINE) "☎" else "📱"
+            b.tvIcon.setImageResource(
+                if (r.carrier == CarrierDetector.LANDLINE) R.drawable.ic_landline else R.drawable.ic_smartphone
+            )
             if (r.scanCount > 1) {
                 b.tvScanCount.visibility = View.VISIBLE
                 b.tvScanCount.text = "×${r.scanCount}"

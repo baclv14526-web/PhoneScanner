@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Điện thoại di động: thân máy + màn hình + nút home -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M17,1.01L7,1C5.9,1 5,1.9 5,3v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M12,20.9m-0.9,0a0.9,0.9 0 1 1 1.8,0a0.9,0.9 0 1 1 -1.8,0" />
+    <path
+        android:fillColor="#5500E5FF"
+        android:pathData="M8,6h8v12H8z" />
+</vector>
