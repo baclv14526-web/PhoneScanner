@@ -173,8 +173,6 @@ class MainActivity : AppCompatActivity() {
     private fun setupDebugLabel() {
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         val on = prefs.getBoolean(PREF_DEBUG, false)
-        binding.switchDebug.label = "DEBUG"
-        binding.switchDebug.contentDescription = "Hiện thông tin debug"
         binding.switchDebug.setChecked(on, animate = false)
         applyDebugVisible(on, animate = false)
         binding.switchDebug.onCheckedChange = { checked ->
