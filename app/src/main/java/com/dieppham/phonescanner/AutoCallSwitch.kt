@@ -18,7 +18,7 @@ import android.view.animation.DecelerateInterpolator
 import kotlin.math.abs
 
 /**
- * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có tia sét trượt trái/phải.
+ * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có biểu tượng điện thoại bàn trượt trái/phải.
  * Chạm để đổi trạng thái hoặc kéo núm sang bên kia; màu nền chuyển mượt xám → xanh.
  */
 class AutoCallSwitch @JvmOverloads constructor(
@@ -141,19 +141,33 @@ class AutoCallSwitch @JvmOverloads constructor(
         canvas.drawCircle(thumbCx, cy + 1f * dp, td / 2f + 0.5f * dp, glowPaint)
         canvas.drawCircle(thumbCx, cy, td / 2f, thumbPaint)
 
-        // Tia sét trong núm
+        // Điện thoại bàn trong núm: ống nghe phía trên, đế hình thang có bàn phím
         boltPaint.color = argb.evaluate(progress, offBolt, onBolt) as Int
-        val s = td * 0.5f
+        val s = td * 0.58f
         val x0 = thumbCx - s / 2f; val y0 = cy - s / 2f
+        // Ống nghe (thanh ngang + 2 đầu loa/mic cong xuống)
+        rect.set(x0, y0, x0 + s, y0 + 0.26f * s)
+        canvas.drawRoundRect(rect, 0.13f * s, 0.13f * s, boltPaint)
+        rect.set(x0, y0 + 0.14f * s, x0 + 0.28f * s, y0 + 0.40f * s)
+        canvas.drawRoundRect(rect, 0.06f * s, 0.06f * s, boltPaint)
+        rect.set(x0 + 0.72f * s, y0 + 0.14f * s, x0 + s, y0 + 0.40f * s)
+        canvas.drawRoundRect(rect, 0.06f * s, 0.06f * s, boltPaint)
+        // Đế máy
         boltPath.reset()
-        boltPath.moveTo(x0 + s * 0.58f, y0)
-        boltPath.lineTo(x0 + s * 0.15f, y0 + s * 0.56f)
-        boltPath.lineTo(x0 + s * 0.46f, y0 + s * 0.56f)
-        boltPath.lineTo(x0 + s * 0.38f, y0 + s)
-        boltPath.lineTo(x0 + s * 0.85f, y0 + s * 0.40f)
-        boltPath.lineTo(x0 + s * 0.54f, y0 + s * 0.40f)
+        boltPath.moveTo(x0 + 0.18f * s, y0 + 0.46f * s)
+        boltPath.lineTo(x0 + 0.82f * s, y0 + 0.46f * s)
+        boltPath.lineTo(x0 + s, y0 + s)
+        boltPath.lineTo(x0, y0 + s)
         boltPath.close()
         canvas.drawPath(boltPath, boltPaint)
+        // Bàn phím: 3 x 2 chấm trắng
+        for (row in 0..1) for (col in 0..2) {
+            canvas.drawCircle(
+                x0 + (0.3f + 0.2f * col) * s,
+                y0 + (0.64f + 0.18f * row) * s,
+                0.045f * s, thumbPaint
+            )
+        }
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
