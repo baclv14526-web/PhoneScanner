@@ -17,7 +17,7 @@ import android.view.animation.DecelerateInterpolator
 import kotlin.math.abs
 
 /**
- * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có ống nghe điện thoại bàn trượt trái/phải.
+ * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có biểu tượng hai điện thoại kết nối sóng trượt trái/phải.
  * Chạm để đổi trạng thái hoặc kéo núm sang bên kia; màu nền chuyển mượt xám → xanh.
  */
 class AutoCallSwitch @JvmOverloads constructor(
@@ -42,6 +42,9 @@ class AutoCallSwitch @JvmOverloads constructor(
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2A000000") }
     private val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 12f * dp; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         textAlign = Paint.Align.CENTER; letterSpacing = 0.06f
@@ -139,16 +142,28 @@ class AutoCallSwitch @JvmOverloads constructor(
         canvas.drawCircle(thumbCx, cy + 1f * dp, td / 2f + 0.5f * dp, glowPaint)
         canvas.drawCircle(thumbCx, cy, td / 2f, thumbPaint)
 
-        // Ống nghe điện thoại bàn trong núm: thanh ngang + 2 đầu loa/mic to hơn, chúc xuống
+        // Hai điện thoại di động kết nối sóng với nhau: máy trái, máy phải, ở giữa là các cung sóng
         boltPaint.color = argb.evaluate(progress, offBolt, onBolt) as Int
-        val s = td * 0.68f
-        val x0 = thumbCx - s / 2f; val y0 = cy - s * 0.25f
-        rect.set(x0, y0, x0 + s, y0 + 0.28f * s)
-        canvas.drawRoundRect(rect, 0.14f * s, 0.14f * s, boltPaint)
-        rect.set(x0, y0 + 0.12f * s, x0 + 0.30f * s, y0 + 0.50f * s)
-        canvas.drawRoundRect(rect, 0.08f * s, 0.08f * s, boltPaint)
-        rect.set(x0 + 0.70f * s, y0 + 0.12f * s, x0 + s, y0 + 0.50f * s)
-        canvas.drawRoundRect(rect, 0.08f * s, 0.08f * s, boltPaint)
+        wavePaint.color = boltPaint.color
+        val s = td * 0.74f
+        val x0 = thumbCx - s / 2f; val y0 = cy - s / 2f
+        wavePaint.strokeWidth = 0.055f * s
+        for (side in 0..1) {
+            val left = if (side == 0) x0 else x0 + 0.76f * s
+            // Thân máy
+            rect.set(left, y0 + 0.20f * s, left + 0.24f * s, y0 + 0.84f * s)
+            canvas.drawRoundRect(rect, 0.06f * s, 0.06f * s, boltPaint)
+            // Màn hình (trắng) chừa viền
+            rect.set(left + 0.04f * s, y0 + 0.27f * s, left + 0.20f * s, y0 + 0.74f * s)
+            canvas.drawRoundRect(rect, 0.02f * s, 0.02f * s, thumbPaint)
+            // Sóng phát ra từ mép máy hướng vào giữa (trái: mở sang phải, phải: mở sang trái)
+            val cx = if (side == 0) left + 0.24f * s else left
+            val start = if (side == 0) -50f else 130f
+            for (r in floatArrayOf(0.12f, 0.21f)) {
+                rect.set(cx - r * s, y0 + 0.52f * s - r * s, cx + r * s, y0 + 0.52f * s + r * s)
+                canvas.drawArc(rect, start, 100f, false, wavePaint)
+            }
+        }
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {

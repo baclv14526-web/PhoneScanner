@@ -14,12 +14,20 @@ import java.util.Locale
 
 /** Phần tử hiển thị trong nhật ký quét: tiêu đề ngày hoặc một lượt quét. */
 sealed class ScanLogItem {
-    data class DayHeader(val dayKey: String, val label: String, val count: Int) : ScanLogItem()
+    /** collapsible=false: nhóm HÔM NAY luôn mở. expanded: trạng thái mở của nhóm thu gọn được. */
+    data class DayHeader(
+        val dayKey: String,
+        val label: String,
+        val count: Int,
+        val collapsible: Boolean,
+        val expanded: Boolean
+    ) : ScanLogItem()
     data class Row(val record: ScanRecord, val note: String?) : ScanLogItem()
 }
 
 class ScanLogAdapter(
     private val onRowClick: (ScanRecord) -> Unit,
+    private val onHeaderClick: (dayKey: String) -> Unit,
     private val onNoteClick: (phone: String, currentNote: String?) -> Unit
 ) : ListAdapter<ScanLogItem, RecyclerView.ViewHolder>(DIFF) {
 
@@ -61,10 +69,26 @@ class ScanLogAdapter(
         }
     }
 
-    private class HeaderVH(private val b: ItemScanDayHeaderBinding) : RecyclerView.ViewHolder(b.root) {
+    private inner class HeaderVH(private val b: ItemScanDayHeaderBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: ScanLogItem.DayHeader) {
             b.tvDayLabel.text = item.label
             b.tvCount.text = "${item.count} lượt quét"
+            if (item.collapsible) {
+                // Thẻ bấm được: nền thẻ + mũi tên
+                b.root.setBackgroundResource(R.drawable.bg_day_card)
+                b.tvChevron.visibility = View.VISIBLE
+                b.tvChevron.text = if (item.expanded) "▾" else "▸"
+                b.root.isClickable = true
+                b.root.contentDescription =
+                    "${item.label}, ${item.count} lượt quét, " + if (item.expanded) "đang mở" else "đang thu gọn"
+                b.root.setOnClickListener { onHeaderClick(item.dayKey) }
+            } else {
+                // HÔM NAY: tiêu đề phẳng như cũ, luôn hiện đủ danh sách
+                b.root.background = null
+                b.tvChevron.visibility = View.GONE
+                b.root.isClickable = false
+                b.root.setOnClickListener(null)
+            }
         }
     }
 

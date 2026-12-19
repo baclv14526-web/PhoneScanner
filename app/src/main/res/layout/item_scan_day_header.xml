@@ -5,10 +5,13 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginTop="8dp"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
-    android:paddingTop="18dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
 
     <TextView
         android:id="@+id/tvDayLabel"
@@ -25,6 +28,15 @@
         android:id="@+id/tvCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#6600E5FF"
+        android:textColor="#8800E5FF"
         android:textSize="11sp" />
+
+    <!-- Mũi tên: ▸ thu gọn, ▾ mở rộng (ẩn ở nhóm HÔM NAY) -->
+    <TextView
+        android:id="@+id/tvChevron"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:textColor="#CC00E5FF"
+        android:textSize="14sp" />
 </LinearLayout>

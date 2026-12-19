@@ -57,6 +57,8 @@ class ScanLogActivity : AppCompatActivity() {
     private var customTo = 0L
     private var query = ""
     private var sortByPhone = false
+    // Các ngày (không phải hôm nay) đang được mở; mặc định rỗng = tất cả thu gọn
+    private val expandedDays = mutableSetOf<String>()
     private var loadJob: Job? = null
 
     // Dữ liệu mới nhất từ DB cho khoảng thời gian đang chọn (chưa lọc theo ô tìm kiếm)
@@ -94,6 +96,7 @@ class ScanLogActivity : AppCompatActivity() {
 
         adapter = ScanLogAdapter(
             onRowClick = { showRowActions(it) },
+            onHeaderClick = { toggleDay(it) },
             onNoteClick = { phone, note -> showNoteDialog(phone, note) }
         )
         binding.recyclerScanLog.layoutManager = LinearLayoutManager(this)
@@ -332,6 +335,11 @@ class ScanLogActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleDay(dayKey: String) {
+        if (!expandedDays.remove(dayKey)) expandedDays.add(dayKey)
+        render()
+    }
+
     private fun render() {
         val filtered = filterRecords(latestRecords)
 
@@ -346,6 +354,7 @@ class ScanLogActivity : AppCompatActivity() {
             groups.getOrPut(dayKeyFmt.format(Date(r.timestamp))) { mutableListOf() }.add(r)
         }
 
+        val searching = query.isNotBlank()
         val items = mutableListOf<ScanLogItem>()
         groups.forEach { (dayKey, recs) ->
             val label = when (dayKey) {
@@ -353,7 +362,11 @@ class ScanLogActivity : AppCompatActivity() {
                 yesterdayKey -> "HÔM QUA"
                 else         -> dayLabelFmt.format(Date(recs.first().timestamp)).uppercase()
             }
-            items += ScanLogItem.DayHeader(dayKey, label, recs.sumOf { it.scanCount })
+            // HÔM NAY luôn mở. Ngày khác: thu gọn mặc định; khi đang tìm kiếm thì mở hết để thấy kết quả.
+            val collapsible = dayKey != todayKey
+            val expanded = !collapsible || searching || dayKey in expandedDays
+            items += ScanLogItem.DayHeader(dayKey, label, recs.sumOf { it.scanCount }, collapsible, expanded)
+            if (!expanded) return@forEach
             // Mặc định: mới nhất trước (đã sắp từ DB). Theo số: cùng số đứng liền nhau,
             // trong cùng số vẫn mới nhất trước (sortedWith ổn định, giữ thứ tự thời gian).
             val ordered = if (sortByPhone) recs.sortedBy { it.phoneNumber } else recs
