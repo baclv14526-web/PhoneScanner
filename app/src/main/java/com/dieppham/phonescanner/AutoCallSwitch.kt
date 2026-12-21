@@ -5,7 +5,9 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -14,10 +16,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import androidx.core.graphics.PathParser
 import kotlin.math.abs
 
 /**
- * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có biểu tượng hai điện thoại kết nối sóng trượt trái/phải.
+ * Công tắc gạt "Tự gọi": thanh trượt hình viên thuốc, núm tròn có biểu tượng ống nghe + sóng trượt trái/phải.
  * Chạm để đổi trạng thái hoặc kéo núm sang bên kia; màu nền chuyển mượt xám → xanh.
  */
 class AutoCallSwitch @JvmOverloads constructor(
@@ -42,6 +45,12 @@ class AutoCallSwitch @JvmOverloads constructor(
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2A000000") }
     private val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    // Hình ống nghe (Material "call", 24x24); dựng 1 lần, mỗi frame chỉ biến đổi sang path làm việc
+    private val handsetPath: Path = PathParser.createPathFromPathData(
+        "M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z"
+    )
+    private val handsetWork = Path()
+    private val handsetMatrix = Matrix()
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
@@ -142,27 +151,28 @@ class AutoCallSwitch @JvmOverloads constructor(
         canvas.drawCircle(thumbCx, cy + 1f * dp, td / 2f + 0.5f * dp, glowPaint)
         canvas.drawCircle(thumbCx, cy, td / 2f, thumbPaint)
 
-        // Hai điện thoại di động kết nối sóng với nhau: máy trái, máy phải, ở giữa là các cung sóng
+        // Ống nghe nghiêng + 3 cung sóng ở góc trên phải (biểu tượng cuộc gọi)
         boltPaint.color = argb.evaluate(progress, offBolt, onBolt) as Int
         wavePaint.color = boltPaint.color
         val s = td * 0.74f
         val x0 = thumbCx - s / 2f; val y0 = cy - s / 2f
-        wavePaint.strokeWidth = 0.055f * s
-        for (side in 0..1) {
-            val left = if (side == 0) x0 else x0 + 0.76f * s
-            // Thân máy
-            rect.set(left, y0 + 0.20f * s, left + 0.24f * s, y0 + 0.84f * s)
-            canvas.drawRoundRect(rect, 0.06f * s, 0.06f * s, boltPaint)
-            // Màn hình (trắng) chừa viền
-            rect.set(left + 0.04f * s, y0 + 0.27f * s, left + 0.20f * s, y0 + 0.74f * s)
-            canvas.drawRoundRect(rect, 0.02f * s, 0.02f * s, thumbPaint)
-            // Sóng phát ra từ mép máy hướng vào giữa (trái: mở sang phải, phải: mở sang trái)
-            val cx = if (side == 0) left + 0.24f * s else left
-            val start = if (side == 0) -50f else 130f
-            for (r in floatArrayOf(0.12f, 0.21f)) {
-                rect.set(cx - r * s, y0 + 0.52f * s - r * s, cx + r * s, y0 + 0.52f * s + r * s)
-                canvas.drawArc(rect, start, 100f, false, wavePaint)
-            }
+        // Ống nghe: path 24x24 (bbox ~ x 2.5..21, y 3..21) co về vùng trái-dưới của ô vẽ
+        val k = 0.78f * s / 18.5f
+        handsetMatrix.reset()
+        handsetMatrix.postTranslate(-2.5f, -3f)
+        handsetMatrix.postScale(k, k)
+        handsetMatrix.postTranslate(x0, y0 + 0.22f * s)
+        handsetWork.set(handsetPath)
+        handsetWork.transform(handsetMatrix)
+        canvas.drawPath(handsetWork, boltPaint)
+        // 3 cung sóng, tâm gần giữa ô, mở về phía trên phải
+        wavePaint.strokeWidth = 0.062f * s
+        for (r in floatArrayOf(0.17f, 0.30f, 0.43f)) {
+            rect.set(
+                x0 + 0.50f * s - r * s, y0 + 0.52f * s - r * s,
+                x0 + 0.50f * s + r * s, y0 + 0.52f * s + r * s
+            )
+            canvas.drawArc(rect, -75f, 60f, false, wavePaint)
         }
     }
 
