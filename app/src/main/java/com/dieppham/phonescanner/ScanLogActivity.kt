@@ -12,6 +12,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -21,6 +23,8 @@ import android.text.InputType
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.dieppham.phonescanner.databinding.ActivityScanLogBinding
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.datepicker.MaterialDatePicker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -460,6 +464,13 @@ class ScanLogActivity : AppCompatActivity() {
         }
     }
 
+    // Các câu ghi chú nhanh hiển thị dưới ô ghi chú (sửa danh sách này để đổi câu có sẵn)
+    private val QUICK_NOTES = listOf(
+        "Gái trẻ", "Xinh đẹp", "Gái đã có chồng", "Nhà riêng", "Chung cư",
+        "Sinh viên", "Khó tính", "Bom hàng", "Khách quen", "Trả tiền nhanh",
+        "Hay mặc cả", "Dễ tính", "Gọi giờ hành chính", "Không nghe máy"
+    )
+
     private fun showNoteDialog(phone: String, currentNote: String?) {
         val display = PhoneNumberExtractor.formatForDisplay(phone)
         val pad = (20 * resources.displayMetrics.density).toInt()
@@ -473,9 +484,58 @@ class ScanLogActivity : AppCompatActivity() {
             maxLines = 5
             filters = arrayOf(InputFilter.LengthFilter(200))
         }
-        val container = FrameLayout(this).apply {
+        // Câu ghi chú nhanh: chạm chip để thêm/bỏ câu đó trong ô ghi chú (cách nhau bằng dấu phẩy)
+        val chipGroup = ChipGroup(this).apply {
+            isSingleSelection = false
+            chipSpacingHorizontal = (6 * resources.displayMetrics.density).toInt()
+            chipSpacingVertical = 0
+        }
+        fun phrases(text: String) =
+            text.split(Regex("[,;\\n]")).map { it.trim() }.filter { it.isNotEmpty() }
+        var syncing = false
+        val chips = QUICK_NOTES.map { phrase ->
+            val chip = layoutInflater.inflate(R.layout.view_quick_chip, chipGroup, false) as Chip
+            chip.text = phrase
+            chip.isChecked = phrases(input.text.toString()).any { it.equals(phrase, ignoreCase = true) }
+            chip.setOnCheckedChangeListener { _, checked ->
+                if (syncing) return@setOnCheckedChangeListener
+                val list = phrases(input.text.toString()).toMutableList()
+                val idx = list.indexOfFirst { it.equals(phrase, ignoreCase = true) }
+                if (checked && idx < 0) list.add(phrase)
+                if (!checked && idx >= 0) list.removeAt(idx)
+                syncing = true
+                input.setText(list.joinToString(", "))
+                input.setSelection(input.text.length)
+                syncing = false
+            }
+            chipGroup.addView(chip)
+            chip
+        }
+        // Gõ tay thì trạng thái chip cập nhật theo nội dung ô
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: Editable?) {
+                if (syncing) return
+                val now = phrases(e?.toString().orEmpty())
+                syncing = true
+                chips.forEach { ch -> ch.isChecked = now.any { it.equals(ch.text.toString(), ignoreCase = true) } }
+                syncing = false
+            }
+        })
+
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(input, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(chipGroup, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = pad / 2 })
+        }
+        // ScrollView để danh sách chip + bàn phím không đẩy nút Lưu ra khỏi màn hình
+        val container = ScrollView(this).apply {
             setPadding(pad, pad / 2, pad, 0)
-            addView(input)
+            addView(column)
         }
         val builder = AlertDialog.Builder(this)
             .setTitle(if (currentNote.isNullOrBlank()) "Thêm ghi chú · $display" else "Sửa ghi chú · $display")
