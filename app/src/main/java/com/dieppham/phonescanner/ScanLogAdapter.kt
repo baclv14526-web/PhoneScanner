@@ -22,7 +22,8 @@ sealed class ScanLogItem {
         val collapsible: Boolean,
         val expanded: Boolean
     ) : ScanLogItem()
-    data class Row(val record: ScanRecord, val note: String?) : ScanLogItem()
+    /** note: nội dung ghi chú (null nếu không có hoặc đang ẩn). locked: ghi chú đang bị ẩn toàn bộ. */
+    data class Row(val record: ScanRecord, val note: String?, val locked: Boolean = false) : ScanLogItem()
 }
 
 class ScanLogAdapter(
@@ -109,7 +110,11 @@ class ScanLogAdapter(
                 b.tvScanCount.visibility = View.GONE
             }
             val note = item.note
-            if (note.isNullOrBlank()) {
+            if (item.locked) {
+                // Ghi chú đang ẩn: không lộ nội dung, cũng không lộ số nào có ghi chú
+                b.tvNote.visibility = View.GONE
+                b.btnNote.text = "🔒"
+            } else if (note.isNullOrBlank()) {
                 b.tvNote.visibility = View.GONE
                 b.btnNote.text = "📝"
             } else {

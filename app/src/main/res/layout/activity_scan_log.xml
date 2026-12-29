@@ -213,6 +213,36 @@
         </com.google.android.material.chip.ChipGroup>
     </LinearLayout>
 
+    <!-- Công tắc hiện/ẩn ghi chú (mặc định ẨN để tránh người khác nhìn trộm) -->
+    <LinearLayout
+        android:id="@+id/noteToggleRow"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toBottomOf="@id/sortRow"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:id="@+id/tvNoteToggleLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🔒 Ghi chú đang ẩn"
+            android:textColor="#B3FFFFFF"
+            android:textSize="13sp" />
+
+        <com.dieppham.phonescanner.OnOffSwitch
+            android:id="@+id/switchNotes"
+            android:layout_width="68dp"
+            android:layout_height="32dp"
+            android:contentDescription="Hiện hoặc ẩn toàn bộ ghi chú" />
+    </LinearLayout>
+
     <!-- Tóm tắt kết quả đang lọc -->
     <TextView
         android:id="@+id/tvSummary"
@@ -224,7 +254,7 @@
         android:textColor="#66FFFFFF"
         android:textSize="12sp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/sortRow"
+        app:layout_constraintTop_toBottomOf="@id/noteToggleRow"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

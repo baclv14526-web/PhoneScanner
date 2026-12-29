@@ -69,6 +69,8 @@ class ScanLogActivity : AppCompatActivity() {
     private var latestRecords: List<ScanRecord> = emptyList()
     private var latestCounts: Map<String, Int> = emptyMap()
     private var latestNotes: Map<String, String> = emptyMap()
+    // Mặc định ẨN ghi chú mỗi lần mở màn hình (không lưu), tránh người khác nhìn trộm
+    private var notesVisible = false
 
     private val dayKeyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val dayLabelFmt = SimpleDateFormat("EEEE, dd/MM/yyyy", Locale("vi"))
@@ -101,13 +103,25 @@ class ScanLogActivity : AppCompatActivity() {
         adapter = ScanLogAdapter(
             onRowClick = { showRowActions(it) },
             onHeaderClick = { toggleDay(it) },
-            onNoteClick = { phone, note -> showNoteDialog(phone, note) }
+            onNoteClick = { phone, note ->
+                if (!notesVisible) {
+                    Toast.makeText(this, "Gạt công tắc Ghi chú sang ON để xem/sửa ghi chú", Toast.LENGTH_SHORT).show()
+                } else {
+                    showNoteDialog(phone, note)
+                }
+            }
         )
         binding.recyclerScanLog.layoutManager = LinearLayoutManager(this)
         binding.recyclerScanLog.adapter = adapter
 
         setupSearch()
         setupChips()
+        binding.switchNotes.setChecked(false, animate = false)
+        binding.switchNotes.onCheckedChange = { on ->
+            notesVisible = on
+            binding.tvNoteToggleLabel.text = if (on) "📝 Ghi chú đang hiện" else "🔒 Ghi chú đang ẩn"
+            render()
+        }
         binding.sortGroup.setOnCheckedStateChangeListener { _, ids ->
             val byPhone = ids.firstOrNull() == R.id.chipSortPhone
             if (byPhone != sortByPhone) { sortByPhone = byPhone; render() }
@@ -335,7 +349,7 @@ class ScanLogActivity : AppCompatActivity() {
                 (qDigitsLocal != null && r.phoneNumber.contains(qDigitsLocal)))) ||
                 (dateTimeQuery && dateTimeFmt.format(Date(r.timestamp)).contains(q)) ||
                 stripAccents(r.carrier.lowercase(Locale.ROOT)).contains(qNorm) ||
-                (latestNotes[r.phoneNumber]?.let { stripAccents(it.lowercase(Locale.ROOT)).contains(qNorm) } ?: false)
+                (notesVisible && latestNotes[r.phoneNumber]?.let { stripAccents(it.lowercase(Locale.ROOT)).contains(qNorm) } ?: false)
         }
     }
 
@@ -374,7 +388,9 @@ class ScanLogActivity : AppCompatActivity() {
             // Mặc định: mới nhất trước (đã sắp từ DB). Theo số: cùng số đứng liền nhau,
             // trong cùng số vẫn mới nhất trước (sortedWith ổn định, giữ thứ tự thời gian).
             val ordered = if (sortByPhone) recs.sortedBy { it.phoneNumber } else recs
-            ordered.forEach { items += ScanLogItem.Row(it, latestNotes[it.phoneNumber]) }
+            ordered.forEach {
+                items += ScanLogItem.Row(it, if (notesVisible) latestNotes[it.phoneNumber] else null, !notesVisible)
+            }
         }
         adapter.submitList(items)
 
