@@ -11,6 +11,13 @@ interface CallRecordDao {
     @Insert
     suspend fun insert(record: CallRecord)
 
+    // Dùng cho xuất/nhập file
+    @Query("SELECT * FROM call_records")
+    suspend fun getAllOnce(): List<CallRecord>
+
+    @Insert
+    suspend fun insertAll(records: List<CallRecord>)
+
     @Query("SELECT * FROM call_records ORDER BY isPinned DESC, pinnedAt DESC, timestamp DESC")
     fun getAllRecords(): Flow<List<CallRecord>>
 

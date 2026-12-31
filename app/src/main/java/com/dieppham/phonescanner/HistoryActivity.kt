@@ -60,6 +60,14 @@ class HistoryActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { finish() }
+        // Nút nổi: về màn hình quét số (đưa màn hình chính đang có sẵn lên trên cùng, không tạo mới)
+        binding.btnGoScan.setOnClickListener {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+            finish()
+        }
 
         dao = AppDatabase.get(this).callRecordDao()
 

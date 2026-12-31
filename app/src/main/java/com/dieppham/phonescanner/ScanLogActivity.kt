@@ -55,6 +55,7 @@ class ScanLogActivity : AppCompatActivity() {
     private lateinit var binding: ActivityScanLogBinding
     private lateinit var adapter: ScanLogAdapter
     private lateinit var dao: ScanRecordDao
+    private lateinit var callDao: CallRecordDao
 
     private var preset = Preset.ALL
     private var customFrom = 0L
@@ -97,8 +98,17 @@ class ScanLogActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { finish() }
+        // Nút nổi: về màn hình quét số (đưa màn hình chính đang có sẵn lên trên cùng, không tạo mới)
+        binding.btnGoScan.setOnClickListener {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+            finish()
+        }
 
         dao = AppDatabase.get(this).scanRecordDao()
+        callDao = AppDatabase.get(this).callRecordDao()
 
         adapter = ScanLogAdapter(
             onRowClick = { showRowActions(it) },
@@ -130,7 +140,7 @@ class ScanLogActivity : AppCompatActivity() {
         binding.btnTransfer.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("Xuất / nhập nhật ký")
-                .setItems(arrayOf("📤 Xuất ra file .txt", "📥 Nhập từ file .txt")) { _, which ->
+                .setItems(arrayOf("📤 Xuất nhật ký quét + lịch sử gọi ra .txt", "📥 Nhập nhật ký quét + lịch sử gọi từ .txt")) { _, which ->
                     if (which == 0) {
                         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
                         exportLauncher.launch("PhoneScanner_nhatky_$stamp.txt")
@@ -423,13 +433,14 @@ class ScanLogActivity : AppCompatActivity() {
                 val (count, text) = withContext(Dispatchers.IO) {
                     val recs = dao.getAllRecords()
                     val notes = dao.getAllNotes()
-                    recs.size to ScanLogTransfer.buildExport(recs, notes)
+                    val calls = callDao.getAllOnce()
+                    "${recs.size} lượt quét, ${calls.size} cuộc gọi" to ScanLogTransfer.buildExport(recs, notes, calls)
                 }
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
                         ?: throw java.io.IOException("Không mở được file để ghi")
                 }
-                Toast.makeText(this@ScanLogActivity, "Đã xuất $count dòng nhật ký", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ScanLogActivity, "Đã xuất $count", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(this@ScanLogActivity, "Xuất thất bại: ${e.message}", Toast.LENGTH_LONG).show()
             }
@@ -468,10 +479,26 @@ class ScanLogActivity : AppCompatActivity() {
                             newNotes++
                         }
                     }
-                    Triple(newRecords.size, newNotes, parsed.skippedLines)
+
+                    // Lịch sử cuộc gọi: bỏ qua dòng trùng (cùng số + cùng giờ gọi)
+                    val existingCalls = callDao.getAllOnce().map { it.phoneNumber to it.timestamp }.toHashSet()
+                    val newCalls = mutableListOf<CallRecord>()
+                    for (c in parsed.calls) {
+                        if (existingCalls.add(c.phone to c.timestamp)) {
+                            newCalls += CallRecord(
+                                phoneNumber = c.phone,
+                                displayNumber = PhoneNumberExtractor.formatForDisplay(c.phone),
+                                timestamp = c.timestamp,
+                                isPinned = c.pinned,
+                                pinnedAt = if (c.pinned) c.pinnedAt else 0L
+                            )
+                        }
+                    }
+                    if (newCalls.isNotEmpty()) callDao.insertAll(newCalls)
+                    arrayOf(newRecords.size, newNotes, parsed.skippedLines, newCalls.size)
                 }
-                val (added, notes, skipped) = result
-                val msg = "Đã nhập $added lượt quét, $notes ghi chú" +
+                val (added, notes, skipped, callsAdded) = result
+                val msg = "Đã nhập $added lượt quét, $callsAdded cuộc gọi, $notes ghi chú" +
                     if (skipped > 0) " (bỏ qua $skipped dòng không hợp lệ)" else ""
                 Toast.makeText(this@ScanLogActivity, msg, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
