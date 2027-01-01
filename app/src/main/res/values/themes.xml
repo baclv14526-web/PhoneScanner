@@ -31,4 +31,10 @@
         <item name="endIconMode">clear_text</item>
         <item name="endIconTint">#99FFFFFF</item>
     </style>
+
+    <!-- Tiêu đề thanh trên của Lịch sử / Nhật ký: nhỏ gọn để chừa chỗ cho nút Quay lại -->
+    <style name="ScanToolbarTitle" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>
