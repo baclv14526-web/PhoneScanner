@@ -59,6 +59,11 @@ class HistoryActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         binding.btnBack.setOnClickListener { finish() }
+        // Sang màn hình bên cạnh (thay thế màn hiện tại để nút Quay lại vẫn về màn quét)
+        binding.btnGoLog.setOnClickListener {
+            startActivity(Intent(this, ScanLogActivity::class.java))
+            finish()
+        }
         // Nút nổi: về màn hình quét số (đưa màn hình chính đang có sẵn lên trên cùng, không tạo mới)
         binding.btnGoScan.setOnClickListener {
             startActivity(
